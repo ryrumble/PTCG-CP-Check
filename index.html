@@ -187,6 +187,7 @@
 
     .mobile-only { display: none; }
     .desktop-only { display: inline-flex; }
+    .controls-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
     .view-toggle-btn {
       background: var(--btn-inactive-bg);
       border: 1px solid var(--btn-inactive-border);
@@ -207,9 +208,7 @@
       border-radius: 9px;
       padding: 10px 12px;
     }
-    .combo-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-    .combo-card-total { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; }
-    .combo-card-meta { font-size: 12.5px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; text-align: right; }
+    .combo-card-total { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; line-height: 1.1; margin-top: 2px; }
     .combo-card-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
     .combo-card-chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .filters-toggle-btn {
@@ -268,10 +267,10 @@
       body.dark  .controls-bar { background: rgba(14,21,37,0.96); }
       body.light .controls-bar { background: #f7f9fc; }
       .controls-inner { flex-direction: column; align-items: stretch; gap: 10px; }
-      .controls-filters { width: 100%; display: none; gap: 10px; }
-      .controls-filters.mobile-open { display: flex; }
+      .controls-filters { width: 100%; display: none !important; gap: 10px; }
+      .controls-filters.mobile-open { display: flex !important; }
       .controls-filters > div { flex: 1 1 100%; min-width: 0; }
-      .filters-toggle-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .filters-toggle-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .locals-inner { flex-direction: column; }
       .locals-inner > div { min-width: 0 !important; flex: 1 1 auto !important; }
       .locals-editor-btn { flex-wrap: wrap; gap: 6px; }
@@ -880,7 +879,7 @@ function App() {
             <span style={{ fontSize:12, color:"var(--text-muted)" }}>{mobileFiltersOpen ? "\u25B2" : "\u25BC"}</span>
           </button>
 
-          <div className={`controls-filters ${mobileFiltersOpen ? "mobile-open" : ""}`} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-end" }}>
+          <div className={`controls-filters ${mobileFiltersOpen ? "mobile-open" : ""}`}>
             <div>
               <div style={{ fontSize:12.5, color:"var(--text-muted)", marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>Excl. Reg better than</div>
               <select value={regCapCp??""} onChange={e=>setRegCapCp(e.target.value===""?null:Number(e.target.value))} style={selStyle}>
@@ -958,15 +957,9 @@ function App() {
             const hasAnyUpcoming = upcomingChips.some(x => x.item.show);
             return (
               <div key={i} className="combo-card" style={{ background: rowBg || "var(--card-bg)", borderColor: rowColor !== "var(--text-primary)" ? rowColor : "var(--card-border)" }}>
-                <div className="combo-card-top">
-                  <div>
-                    <div style={{ fontSize:11, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:2 }}>Total CP</div>
-                    <div className="combo-card-total" style={{ color: rowColor }}>{row.total}</div>
-                  </div>
-                  <div className="combo-card-meta">
-                    <div>Top-{TOP_N} sum: <span style={{ color:"var(--text-primary)", fontWeight:600 }}>{row.mSum}</span></div>
-                    <div style={{ marginTop:2 }}>Locals included: {localCP}</div>
-                  </div>
+                <div style={{ marginBottom: 8 }}>
+                  <div style={{ fontSize:11, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.06em" }}>Total CP</div>
+                  <div className="combo-card-total" style={{ color: rowColor }}>{row.total}</div>
                 </div>
                 <div>
                   <div className="combo-card-label">Upcoming finishes that count</div>
@@ -975,7 +968,7 @@ function App() {
                       item.show
                         ? <Chip key={key} label={cpToLabel(kind, item.cp)} cp={item.cp} variant={kind === "reg" ? "upcoming-reg" : "upcoming-ic"} />
                         : null
-                    )) : <span style={{ fontSize:13, color:"var(--text-muted)", fontStyle:"italic" }}>No upcoming finish needed (current results already enough)</span>}
+                    )) : <span style={{ fontSize:13, color:"var(--text-muted)", fontStyle:"italic" }}>No upcoming finish needed</span>}
                   </div>
                 </div>
               </div>
