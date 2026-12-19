@@ -201,16 +201,20 @@
       box-shadow: 0 0 0 2px rgba(99,102,241,0.18);
       font-weight: 600;
     }
-    .combo-cards { display: flex; flex-direction: column; gap: 8px; }
+    .combo-cards { display: flex; flex-direction: column; gap: 6px; }
     .combo-card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: 9px;
-      padding: 10px 12px;
+      padding: 8px 10px;
     }
-    .combo-card-total { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; line-height: 1.1; margin-top: 2px; }
-    .combo-card-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
-    .combo-card-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .combo-card-row { display: flex; align-items: flex-start; gap: 10px; }
+    .combo-card-total-wrap { min-width: 74px; flex: 0 0 auto; }
+    .combo-card-total-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.1; }
+    .combo-card-total { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; margin-top: 2px; }
+    .combo-card-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; line-height: 1.1; }
+    .combo-card-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .results-legend { display:flex; gap:10px; margin-top:8px; flex-wrap:wrap; align-items:center; }
     .filters-toggle-btn {
       display: none;
       width: 100%; margin-top: 8px;
@@ -260,17 +264,18 @@
       .header-buttons { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
       .controls-bar {
         position: static; top: auto; z-index: auto;
-        padding: 10px 12px; margin: 0;
+        padding: 8px 10px; margin: 0;
         backdrop-filter: none; -webkit-backdrop-filter: none;
         border: 1px solid var(--card-border); border-radius: 10px;
       }
       body.dark  .controls-bar { background: rgba(14,21,37,0.96); }
       body.light .controls-bar { background: #f7f9fc; }
-      .controls-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      .controls-inner { flex-direction: column; align-items: stretch; gap: 8px; }
       .controls-filters { width: 100%; display: none !important; gap: 10px; }
       .controls-filters.mobile-open { display: flex !important; }
       .controls-filters > div { flex: 1 1 100%; min-width: 0; }
-      .filters-toggle-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .filters-toggle-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 8px 10px; }
+      .results-legend { display: none; }
       .locals-inner { flex-direction: column; }
       .locals-inner > div { min-width: 0 !important; flex: 1 1 auto !important; }
       .locals-editor-btn { flex-wrap: wrap; gap: 6px; }
@@ -856,20 +861,19 @@ function App() {
       <div className="controls-bar" ref={controlsRef}>
         <div className="controls-inner" style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
           <div>
-            <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", marginBottom:2 }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap", marginBottom:2 }}>
               <div style={{ fontSize:15.5, fontWeight:600, color:"var(--text-primary)" }}>Remaining Combinations</div>
               <div className="mobile-only" style={{ gap:6 }}>
                 <button className={`view-toggle-btn ${effectiveView === "cards" ? "active" : ""}`} onClick={()=>setViewMode("cards")}>Cards</button>
                 <button className={`view-toggle-btn ${effectiveView === "table" ? "active" : ""}`} onClick={()=>setViewMode("table")}>Table</button>
               </div>
             </div>
-            <div style={{ fontSize:13.5, color:"var(--text-muted)" }}>
-              {nUpcomingReg} upcoming reg {"\u00B7"} {nUpcomingIC} upcoming IC {"\u00B7"}{" "}
-              {totalCount>MAX_DISPLAY ? "showing top "+MAX_DISPLAY+" of "+totalCount.toLocaleString() : totalCount+" unique combination"+(totalCount!==1?"s":"")}
+            <div style={{ fontSize:12.5, color:"var(--text-muted)" }}>
+              {nUpcomingReg} reg {"\u00B7"} {nUpcomingIC} IC {"\u00B7"} {totalCount>MAX_DISPLAY ? "top "+MAX_DISPLAY+"/"+totalCount.toLocaleString() : totalCount+" combo"+(totalCount!==1?"s":"")}
             </div>
             {nUpcomingUnset > 0 && (
-              <div style={{ fontSize:12.5, color:"var(--warn-color)", marginTop:2 }}>
-                {"\u26A0 "} {nUpcomingUnset} upcoming event{nUpcomingUnset!==1?"s":""} have no placement selected {"\u2014"} those slots are still enumerated below
+              <div style={{ fontSize:11.5, color:"var(--warn-color)", marginTop:2 }}>
+                {"\u26A0 "} {nUpcomingUnset} upcoming unset
               </div>
             )}
           </div>
@@ -918,7 +922,7 @@ function App() {
             </div>
           </div>
         </div>
-        <div style={{ display:"flex", gap:10, marginTop:8, flexWrap:"wrap", alignItems:"center" }}>
+        <div className="results-legend">
           {THRESHOLDS.map(t=>(
             <div key={t} style={{ display:"flex", alignItems:"center", gap:4, fontSize:12.5 }}>
               <div style={{ width:8, height:8, borderRadius:2, background:THRESH_COLORS[t] }} />
@@ -957,18 +961,20 @@ function App() {
             const hasAnyUpcoming = upcomingChips.some(x => x.item.show);
             return (
               <div key={i} className="combo-card" style={{ background: rowBg || "var(--card-bg)", borderColor: rowColor !== "var(--text-primary)" ? rowColor : "var(--card-border)" }}>
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize:11, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.06em" }}>Total CP</div>
-                  <div className="combo-card-total" style={{ color: rowColor }}>{row.total}</div>
-                </div>
-                <div>
-                  <div className="combo-card-label">Upcoming finishes that count</div>
-                  <div className="combo-card-chips">
-                    {hasAnyUpcoming ? upcomingChips.map(({key, kind, item}) => (
-                      item.show
-                        ? <Chip key={key} label={cpToLabel(kind, item.cp)} cp={item.cp} variant={kind === "reg" ? "upcoming-reg" : "upcoming-ic"} />
-                        : null
-                    )) : <span style={{ fontSize:13, color:"var(--text-muted)", fontStyle:"italic" }}>No upcoming finish needed</span>}
+                <div className="combo-card-row">
+                  <div className="combo-card-total-wrap">
+                    <div className="combo-card-total-label">Total CP</div>
+                    <div className="combo-card-total" style={{ color: rowColor }}>{row.total}</div>
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="combo-card-label">Upcoming finishes that count</div>
+                    <div className="combo-card-chips">
+                      {hasAnyUpcoming ? upcomingChips.map(({key, kind, item}) => (
+                        item.show
+                          ? <Chip key={key} label={cpToLabel(kind, item.cp)} cp={item.cp} variant={kind === "reg" ? "upcoming-reg" : "upcoming-ic"} />
+                          : null
+                      )) : <span style={{ fontSize:12.5, color:"var(--text-muted)", fontStyle:"italic" }}>None needed</span>}
+                    </div>
                   </div>
                 </div>
               </div>
