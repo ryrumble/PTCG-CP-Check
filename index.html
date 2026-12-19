@@ -185,6 +185,51 @@
       border: 2px solid var(--table-outline);
     }
 
+    .mobile-only { display: none; }
+    .desktop-only { display: inline-flex; }
+    .view-toggle-btn {
+      background: var(--btn-inactive-bg);
+      border: 1px solid var(--btn-inactive-border);
+      border-radius: 6px; padding: 6px 10px; cursor: pointer;
+      color: var(--btn-inactive-color); font-size: 13px; outline: none;
+    }
+    .view-toggle-btn.active {
+      background: var(--btn-active-bg);
+      border-color: #6366f1;
+      color: var(--btn-active-color);
+      box-shadow: 0 0 0 2px rgba(99,102,241,0.18);
+      font-weight: 600;
+    }
+    .combo-cards { display: flex; flex-direction: column; gap: 8px; }
+    .combo-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .combo-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .combo-card-total { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; }
+    .combo-card-meta { font-size: 12.5px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; text-align: right; }
+    .combo-card-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .combo-card-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .filters-toggle-btn {
+      display: none;
+      width: 100%; margin-top: 8px;
+      background: var(--toggle-bg); border: 1px solid var(--toggle-border);
+      border-radius: 8px; padding: 9px 12px; cursor: pointer;
+      color: var(--text-sub); font-size: 13.5px; font-weight: 600; outline: none;
+      text-align: left;
+    }
+    .events-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 0 8px;
+    }
+    .events-toggle-btn {
+      background: var(--toggle-bg); border: 1px solid var(--toggle-border);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer;
+      color: var(--text-sub); font-size: 13px; font-weight: 600; outline: none;
+    }
+
     select option { background: #1e293b; color: #e2e8f0; }
 
     .tooltip-wrap { position: relative; display: inline-flex; }
@@ -210,19 +255,37 @@
 
     @media (max-width: 640px) {
       body { font-size: 15px; }
-      .header-row { flex-direction: column; align-items: flex-start; }
-      .header-buttons { width: 100%; justify-content: flex-end; }
-      .controls-inner { flex-direction: column; align-items: stretch; }
-      .controls-filters { width: 100%; }
+      .mobile-only { display: inline-flex; }
+      .desktop-only { display: none !important; }
+      .header-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .header-buttons { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+      .controls-bar {
+        position: static; top: auto; z-index: auto;
+        padding: 10px 12px; margin: 0;
+        backdrop-filter: none; -webkit-backdrop-filter: none;
+        border: 1px solid var(--card-border); border-radius: 10px;
+      }
+      body.dark  .controls-bar { background: rgba(14,21,37,0.96); }
+      body.light .controls-bar { background: #f7f9fc; }
+      .controls-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      .controls-filters { width: 100%; display: none; gap: 10px; }
+      .controls-filters.mobile-open { display: flex; }
       .controls-filters > div { flex: 1 1 100%; min-width: 0; }
+      .filters-toggle-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; }
       .locals-inner { flex-direction: column; }
       .locals-inner > div { min-width: 0 !important; flex: 1 1 auto !important; }
       .locals-editor-btn { flex-wrap: wrap; gap: 6px; }
-      .event-placements { gap: 3px; }
-      .event-placements button { padding: 3px 6px; font-size: 11.5px; }
-      .event-header-row { flex-wrap: wrap; gap: 4px; }
+      .events-header { align-items: flex-start; flex-direction: column; }
+      .events-toggle-btn { width: 100%; }
+      .event-placements { gap: 5px; }
+      .event-placements button { padding: 8px 10px; font-size: 12.5px; min-height: 44px; min-width: 44px; }
+      .event-header-row { flex-wrap: wrap; gap: 6px; }
+      .event-header-row button { min-height: 34px; }
       .tooltip-box { right: auto; left: 0; width: 270px; }
-      .table-scroll-wrap { max-height: 65vh; }
+      .table-scroll-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
+      .combo-table thead th { position: static; }
+      .combo-card { padding: 10px; }
+      .combo-card-top { margin-bottom: 6px; }
     }
   </style>
 </head>
@@ -476,6 +539,7 @@ function DashChip() {
 
 function App() {
   const cached = React.useMemo(() => loadCachedState(), []);
+  const getIsMobile = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
 
   const [dark, setDark] = React.useState(cached?.dark ?? true);
   React.useEffect(() => { document.body.className = dark ? "dark" : "light"; }, [dark]);
@@ -503,11 +567,28 @@ function App() {
   const [copyStatus,     setCopyStatus]     = React.useState("");
   const [challengeSlots, setChallengeSlots] = React.useState(cached?.challengeSlots ?? DEFAULT_CHALLENGES);
   const [cupSlots,       setCupSlots]       = React.useState(cached?.cupSlots ?? DEFAULT_CUPS);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
+  const [eventsOpen,        setEventsOpen]        = React.useState(true);
+  const [viewMode,          setViewMode]          = React.useState(cached?.viewMode ?? (getIsMobile() ? "cards" : "table"));
+  const [isMobile,          setIsMobile]          = React.useState(getIsMobile());
+
+  React.useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener("change", onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
 
   React.useEffect(() => { document.title = `${season} Pokemon TCG CP Calculator`; }, [season]);
 
   React.useEffect(() => {
-    const state = { events, season, challengeSlots, cupSlots, dark, minTotal, sortDir, regCapCp, icCapCp };
+    const state = { events, season, challengeSlots, cupSlots, dark, minTotal, sortDir, regCapCp, icCapCp, viewMode };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   });
 
@@ -640,6 +721,8 @@ function App() {
   }, [buildTableData]);
 
   const nUpcomingUnset = events.filter(e=>e.status==="upcoming"&&!e.placement).length;
+  const effectiveView = viewMode === "cards" ? "cards" : "table";
+  const showCards = isMobile && effectiveView === "cards";
 
   const selStyle = {
     background:"var(--sel-bg)", border:"1px solid var(--sel-border)",
@@ -714,52 +797,73 @@ function App() {
         cupSlots={cupSlots} setCupSlots={setCupSlots} localCP={localCP}
       />
 
-      <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:16 }}>
-        {events.map((ev, idx) => {
-          const placements = getPlacements(ev.type);
-          const isPlayed   = ev.status === "played";
-          return (
-            <div key={ev.id} style={{ background:"var(--card-bg)", border:`1px solid ${isPlayed?"var(--card-border-played)":"var(--card-border-upcoming)"}`, borderRadius:9, padding:"8px 13px" }}>
-              <div className="event-header-row" style={{ display:"flex", alignItems:"center", gap:6, marginBottom:7 }}>
-                <span style={{ fontSize:13.5, color:"var(--btn-number-color)", fontFamily:"'IBM Plex Mono', monospace", minWidth:17 }}>{idx+1}</span>
-                <button onClick={()=>toggleType(ev.id)} title="Swap Regional / IC"
-                  style={{ background:ev.type==="ic"?"var(--badge-ic-bg)":"var(--badge-reg-bg)", border:`1px solid ${ev.type==="ic"?"var(--badge-ic-border)":"var(--badge-reg-border)"}`, color:ev.type==="ic"?"var(--badge-ic-color)":"var(--badge-reg-color)", borderRadius:5, padding:"3px 9px", fontSize:12.5, cursor:"pointer", fontWeight:600, letterSpacing:"0.04em", outline:"none" }}>
-                  {ev.type==="ic"?"\u26A1 IC":"\uD83C\uDFC6 Regional"}
-                </button>
-                <button onClick={()=>toggleStatus(ev.id)}
-                  style={{ background:isPlayed?"var(--badge-played-bg)":"var(--badge-upcoming-bg)", border:`1px solid ${isPlayed?"var(--badge-played-border)":"var(--badge-upcoming-border)"}`, color:isPlayed?"var(--badge-played-color)":"var(--badge-upcoming-color)", borderRadius:5, padding:"3px 9px", fontSize:12.5, cursor:"pointer", fontWeight:600, letterSpacing:"0.04em", outline:"none" }}>
-                  {isPlayed?"Played":"Upcoming"}
-                </button>
-                {events.length > 1 && (
-                  <button onClick={()=>removeEvent(ev.id)} style={{ marginLeft:"auto", background:"none", border:"none", color:"var(--text-dim)", cursor:"pointer", fontSize:15.5, padding:"0 2px", outline:"none" }} title="Remove event">&times;</button>
-                )}
-              </div>
-              <div className="event-placements" style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
-                {placements.map(p => {
-                  const active = ev.placement === p.label;
-                  return (
-                    <button key={p.label} onClick={()=>togglePlacement(ev.id,p.label)}
-                      style={{ background:active?"var(--btn-active-bg)":"var(--btn-inactive-bg)", border:`1px solid ${active?"#6366f1":"var(--btn-inactive-border)"}`, borderRadius:6, padding:"4px 10px", cursor:"pointer", color:active?"var(--btn-active-color)":"var(--btn-inactive-color)", fontFamily:"'IBM Plex Mono', monospace", fontSize:13.5, display:"inline-flex", flexDirection:"column", alignItems:"center", outline:"none", boxShadow:active?"0 0 0 2px rgba(99,102,241,0.18)":"none", transition:"all 0.11s" }}>
-                      <span style={{ fontWeight:active?700:500, lineHeight:1.3 }}>{p.label}</span>
-                      <span style={{ fontSize:11.5, color:active?"var(--btn-cp-active)":"var(--btn-cp-inactive)", lineHeight:1.2 }}>{p.cp}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-        {events.length < 12 && (
-          <button onClick={addEvent} style={{ background:"var(--add-btn-bg)", border:"1px dashed var(--add-btn-border)", borderRadius:9, padding:"7px", color:"var(--add-btn-color)", cursor:"pointer", fontSize:13.5, outline:"none", letterSpacing:"0.04em" }}>
-            + Add Event Slot
-          </button>
-        )}
+      <div className="events-header">
+        <div style={{ fontSize:15, fontWeight:600, color:"var(--text-primary)" }}>
+          Events
+          <span style={{ marginLeft:8, fontSize:12.5, fontWeight:500, color:"var(--text-muted)", fontFamily:"'IBM Plex Mono', monospace" }}>
+            {events.length} total {"\u00B7"} {nUpcoming} upcoming
+          </span>
+        </div>
+        <button className="events-toggle-btn" onClick={()=>setEventsOpen(o=>!o)}>
+          {eventsOpen ? "Hide events" : "Show events"}
+        </button>
       </div>
+
+      {eventsOpen && (
+        <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:16 }}>
+          {events.map((ev, idx) => {
+            const placements = getPlacements(ev.type);
+            const isPlayed   = ev.status === "played";
+            return (
+              <div key={ev.id} style={{ background:"var(--card-bg)", border:`1px solid ${isPlayed?"var(--card-border-played)":"var(--card-border-upcoming)"}`, borderRadius:9, padding:"8px 13px" }}>
+                <div className="event-header-row" style={{ display:"flex", alignItems:"center", gap:6, marginBottom:7 }}>
+                  <span style={{ fontSize:13.5, color:"var(--btn-number-color)", fontFamily:"'IBM Plex Mono', monospace", minWidth:17 }}>{idx+1}</span>
+                  <button onClick={()=>toggleType(ev.id)} title="Swap Regional / IC"
+                    style={{ background:ev.type==="ic"?"var(--badge-ic-bg)":"var(--badge-reg-bg)", border:`1px solid ${ev.type==="ic"?"var(--badge-ic-border)":"var(--badge-reg-border)"}`, color:ev.type==="ic"?"var(--badge-ic-color)":"var(--badge-reg-color)", borderRadius:5, padding:"3px 9px", fontSize:12.5, cursor:"pointer", fontWeight:600, letterSpacing:"0.04em", outline:"none" }}>
+                    {ev.type==="ic"?"\u26A1 IC":"\uD83C\uDFC6 Regional"}
+                  </button>
+                  <button onClick={()=>toggleStatus(ev.id)}
+                    style={{ background:isPlayed?"var(--badge-played-bg)":"var(--badge-upcoming-bg)", border:`1px solid ${isPlayed?"var(--badge-played-border)":"var(--badge-upcoming-border)"}`, color:isPlayed?"var(--badge-played-color)":"var(--badge-upcoming-color)", borderRadius:5, padding:"3px 9px", fontSize:12.5, cursor:"pointer", fontWeight:600, letterSpacing:"0.04em", outline:"none" }}>
+                    {isPlayed?"Played":"Upcoming"}
+                  </button>
+                  {events.length > 1 && (
+                    <button onClick={()=>removeEvent(ev.id)} style={{ marginLeft:"auto", background:"none", border:"none", color:"var(--text-dim)", cursor:"pointer", fontSize:15.5, padding:"0 2px", outline:"none" }} title="Remove event">&times;</button>
+                  )}
+                </div>
+                <div className="event-placements" style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
+                  {placements.map(p => {
+                    const active = ev.placement === p.label;
+                    return (
+                      <button key={p.label} onClick={()=>togglePlacement(ev.id,p.label)}
+                        style={{ background:active?"var(--btn-active-bg)":"var(--btn-inactive-bg)", border:`1px solid ${active?"#6366f1":"var(--btn-inactive-border)"}`, borderRadius:6, padding:"4px 10px", cursor:"pointer", color:active?"var(--btn-active-color)":"var(--btn-inactive-color)", fontFamily:"'IBM Plex Mono', monospace", fontSize:13.5, display:"inline-flex", flexDirection:"column", alignItems:"center", outline:"none", boxShadow:active?"0 0 0 2px rgba(99,102,241,0.18)":"none", transition:"all 0.11s" }}>
+                        <span style={{ fontWeight:active?700:500, lineHeight:1.3 }}>{p.label}</span>
+                        <span style={{ fontSize:11.5, color:active?"var(--btn-cp-active)":"var(--btn-cp-inactive)", lineHeight:1.2 }}>{p.cp}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          {events.length < 12 && (
+            <button onClick={addEvent} style={{ background:"var(--add-btn-bg)", border:"1px dashed var(--add-btn-border)", borderRadius:9, padding:"7px", color:"var(--add-btn-color)", cursor:"pointer", fontSize:13.5, outline:"none", letterSpacing:"0.04em" }}>
+              + Add Event Slot
+            </button>
+          )}
+        </div>
+      )}
+      {!eventsOpen && <div style={{ marginBottom: 12 }} />}
 
       <div className="controls-bar" ref={controlsRef}>
         <div className="controls-inner" style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
           <div>
-            <div style={{ fontSize:15.5, fontWeight:600, color:"var(--text-primary)", marginBottom:2 }}>Remaining Combinations</div>
+            <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", marginBottom:2 }}>
+              <div style={{ fontSize:15.5, fontWeight:600, color:"var(--text-primary)" }}>Remaining Combinations</div>
+              <div className="mobile-only" style={{ gap:6 }}>
+                <button className={`view-toggle-btn ${effectiveView === "cards" ? "active" : ""}`} onClick={()=>setViewMode("cards")}>Cards</button>
+                <button className={`view-toggle-btn ${effectiveView === "table" ? "active" : ""}`} onClick={()=>setViewMode("table")}>Table</button>
+              </div>
+            </div>
             <div style={{ fontSize:13.5, color:"var(--text-muted)" }}>
               {nUpcomingReg} upcoming reg {"\u00B7"} {nUpcomingIC} upcoming IC {"\u00B7"}{" "}
               {totalCount>MAX_DISPLAY ? "showing top "+MAX_DISPLAY+" of "+totalCount.toLocaleString() : totalCount+" unique combination"+(totalCount!==1?"s":"")}
@@ -770,7 +874,13 @@ function App() {
               </div>
             )}
           </div>
-          <div className="controls-filters" style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-end" }}>
+
+          <button className="filters-toggle-btn" onClick={()=>setMobileFiltersOpen(o=>!o)}>
+            <span>{mobileFiltersOpen ? "Hide filters & options" : "Show filters & options"}</span>
+            <span style={{ fontSize:12, color:"var(--text-muted)" }}>{mobileFiltersOpen ? "\u25B2" : "\u25BC"}</span>
+          </button>
+
+          <div className={`controls-filters ${mobileFiltersOpen ? "mobile-open" : ""}`} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-end" }}>
             <div>
               <div style={{ fontSize:12.5, color:"var(--text-muted)", marginBottom:3, textTransform:"uppercase", letterSpacing:"0.06em" }}>Excl. Reg better than</div>
               <select value={regCapCp??""} onChange={e=>setRegCapCp(e.target.value===""?null:Number(e.target.value))} style={selStyle}>
@@ -836,73 +946,116 @@ function App() {
         </div>
       </div>
 
-      <div className="table-scroll-wrap">
-        <table className="combo-table" style={{ width:"100%", borderCollapse:"collapse", fontSize:14.5 }}>
-          <thead>
-            <tr style={{ borderBottom:"1px solid var(--table-head-border)" }}>
-              {playedRegData.map((_,i)=>(
-                <th key={`prh${i}`} style={{...th, background:"var(--th-played-bg)"}}>Played Reg {i+1}</th>
-              ))}
-              {playedICData.map((_,i)=>(
-                <th key={`pich${i}`} style={{...th, background:"var(--th-played-bg)", borderRight:i===playedICData.length-1?"2px solid var(--table-divider)":undefined}}>Played IC {i+1}</th>
-              ))}
-              {playedRegData.length>0 && playedICData.length===0 && nUpcoming>0 && (
-                <th style={{...th, padding:0, width:0, borderRight:"2px solid var(--table-divider)"}} />
-              )}
-              {Array.from({length:nUpcomingReg},(_,i)=>(
-                <th key={`urh${i}`} style={{...th, color:"var(--th-upcoming-reg)"}}>Upcoming Reg {i+1}</th>
-              ))}
-              {Array.from({length:nUpcomingIC},(_,i)=>(
-                <th key={`uich${i}`} style={{...th, color:"var(--th-upcoming-ic)"}}>Upcoming IC {i+1}</th>
-              ))}
-              <th style={th}>Top-{TOP_N} Sum</th>
-              <th style={th}>Total CP</th>
-            </tr>
-          </thead>
-          <tbody>
-            {combos.map((row,i)=>{
-              const rowColor = getThresholdColor(row.total);
-              const rowBg    = getThresholdBg(row.total);
-              return (
-                <tr key={i} style={{ borderBottom:"1px solid var(--table-row-border)", background:rowBg||"transparent" }}>
-                  {playedRegData.map((p,j)=>(
-                    <td key={`pr${j}`} style={{...td, background:"var(--table-dark-bg)"}}>
-                      <Chip label={p.label} cp={p.cp} variant="played-reg" />
+      {showCards ? (
+        <div className="combo-cards">
+          {combos.map((row,i)=>{
+            const rowColor = getThresholdColor(row.total) || "var(--text-primary)";
+            const rowBg    = getThresholdBg(row.total);
+            const upcomingChips = [
+              ...row.regC.map((item,j)=>({ key:`r${j}`, kind:"reg", item })),
+              ...row.icC.map((item,j)=>({ key:`i${j}`, kind:"ic", item })),
+            ];
+            const hasAnyUpcoming = upcomingChips.some(x => x.item.show);
+            return (
+              <div key={i} className="combo-card" style={{ background: rowBg || "var(--card-bg)", borderColor: rowColor !== "var(--text-primary)" ? rowColor : "var(--card-border)" }}>
+                <div className="combo-card-top">
+                  <div>
+                    <div style={{ fontSize:11, color:"var(--text-muted)", textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:2 }}>Total CP</div>
+                    <div className="combo-card-total" style={{ color: rowColor }}>{row.total}</div>
+                  </div>
+                  <div className="combo-card-meta">
+                    <div>Top-{TOP_N} sum: <span style={{ color:"var(--text-primary)", fontWeight:600 }}>{row.mSum}</span></div>
+                    <div style={{ marginTop:2 }}>Locals included: {localCP}</div>
+                  </div>
+                </div>
+                <div>
+                  <div className="combo-card-label">Upcoming finishes that count</div>
+                  <div className="combo-card-chips">
+                    {hasAnyUpcoming ? upcomingChips.map(({key, kind, item}) => (
+                      item.show
+                        ? <Chip key={key} label={cpToLabel(kind, item.cp)} cp={item.cp} variant={kind === "reg" ? "upcoming-reg" : "upcoming-ic"} />
+                        : null
+                    )) : <span style={{ fontSize:13, color:"var(--text-muted)", fontStyle:"italic" }}>No upcoming finish needed (current results already enough)</span>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {combos.length===0 && (
+            <div style={{ padding:"24px 14px", textAlign:"center", color:"var(--no-data-color)", fontSize:14.5, border:"1px solid var(--card-border)", borderRadius:9, background:"var(--card-bg)" }}>
+              No combinations at this threshold. Try lowering the minimum CP.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="table-scroll-wrap">
+          <table className="combo-table" style={{ width:"100%", borderCollapse:"collapse", fontSize:14.5 }}>
+            <thead>
+              <tr style={{ borderBottom:"1px solid var(--table-head-border)" }}>
+                {playedRegData.map((_,i)=>(
+                  <th key={`prh${i}`} style={{...th, background:"var(--th-played-bg)"}}>Played Reg {i+1}</th>
+                ))}
+                {playedICData.map((_,i)=>(
+                  <th key={`pich${i}`} style={{...th, background:"var(--th-played-bg)", borderRight:i===playedICData.length-1?"2px solid var(--table-divider)":undefined}}>Played IC {i+1}</th>
+                ))}
+                {playedRegData.length>0 && playedICData.length===0 && nUpcoming>0 && (
+                  <th style={{...th, padding:0, width:0, borderRight:"2px solid var(--table-divider)"}} />
+                )}
+                {Array.from({length:nUpcomingReg},(_,i)=>(
+                  <th key={`urh${i}`} style={{...th, color:"var(--th-upcoming-reg)"}}>Upcoming Reg {i+1}</th>
+                ))}
+                {Array.from({length:nUpcomingIC},(_,i)=>(
+                  <th key={`uich${i}`} style={{...th, color:"var(--th-upcoming-ic)"}}>Upcoming IC {i+1}</th>
+                ))}
+                <th style={th}>Top-{TOP_N} Sum</th>
+                <th style={th}>Total CP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {combos.map((row,i)=>{
+                const rowColor = getThresholdColor(row.total);
+                const rowBg    = getThresholdBg(row.total);
+                return (
+                  <tr key={i} style={{ borderBottom:"1px solid var(--table-row-border)", background:rowBg||"transparent" }}>
+                    {playedRegData.map((p,j)=>(
+                      <td key={`pr${j}`} style={{...td, background:"var(--table-dark-bg)"}}>
+                        <Chip label={p.label} cp={p.cp} variant="played-reg" />
+                      </td>
+                    ))}
+                    {playedICData.map((p,j)=>(
+                      <td key={`pic${j}`} style={{...td, background:"var(--table-dark-bg)", borderRight:j===playedICData.length-1?"2px solid var(--table-divider)":undefined}}>
+                        <Chip label={p.label} cp={p.cp} variant="played-ic" />
+                      </td>
+                    ))}
+                    {playedRegData.length>0 && playedICData.length===0 && nUpcoming>0 && (
+                      <td style={{padding:0, width:0, borderRight:"2px solid var(--table-divider)"}} />
+                    )}
+                    {row.regC.map(({cp,show},j)=>(
+                      <td key={`ur${j}`} style={td}>{show ? <Chip label={cpToLabel("reg",cp)} cp={cp} variant="upcoming-reg" /> : <DashChip />}</td>
+                    ))}
+                    {row.icC.map(({cp,show},j)=>(
+                      <td key={`uic${j}`} style={td}>{show ? <Chip label={cpToLabel("ic",cp)} cp={cp} variant="upcoming-ic" /> : <DashChip />}</td>
+                    ))}
+                    <td style={{...td, fontFamily:"'IBM Plex Mono', monospace", color:"var(--text-top5sum)", fontSize:13.5, fontWeight:600}}>{row.mSum}</td>
+                    <td style={td}>
+                      <span style={{ fontFamily:"'IBM Plex Mono', monospace", fontWeight:700, fontSize:14.5, color:rowColor||"var(--total-cp-unmet)", background:rowBg?rowColor+"18":"var(--btn-inactive-bg)", border:`1px solid ${rowColor?rowColor+"30":"var(--card-border)"}`, borderRadius:5, padding:"2px 9px" }}>
+                        {row.total}
+                      </span>
                     </td>
-                  ))}
-                  {playedICData.map((p,j)=>(
-                    <td key={`pic${j}`} style={{...td, background:"var(--table-dark-bg)", borderRight:j===playedICData.length-1?"2px solid var(--table-divider)":undefined}}>
-                      <Chip label={p.label} cp={p.cp} variant="played-ic" />
-                    </td>
-                  ))}
-                  {playedRegData.length>0 && playedICData.length===0 && nUpcoming>0 && (
-                    <td style={{padding:0, width:0, borderRight:"2px solid var(--table-divider)"}} />
-                  )}
-                  {row.regC.map(({cp,show},j)=>(
-                    <td key={`ur${j}`} style={td}>{show ? <Chip label={cpToLabel("reg",cp)} cp={cp} variant="upcoming-reg" /> : <DashChip />}</td>
-                  ))}
-                  {row.icC.map(({cp,show},j)=>(
-                    <td key={`uic${j}`} style={td}>{show ? <Chip label={cpToLabel("ic",cp)} cp={cp} variant="upcoming-ic" /> : <DashChip />}</td>
-                  ))}
-                  <td style={{...td, fontFamily:"'IBM Plex Mono', monospace", color:"var(--text-top5sum)", fontSize:13.5, fontWeight:600}}>{row.mSum}</td>
-                  <td style={td}>
-                    <span style={{ fontFamily:"'IBM Plex Mono', monospace", fontWeight:700, fontSize:14.5, color:rowColor||"var(--total-cp-unmet)", background:rowBg?rowColor+"18":"var(--btn-inactive-bg)", border:`1px solid ${rowColor?rowColor+"30":"var(--card-border)"}`, borderRadius:5, padding:"2px 9px" }}>
-                      {row.total}
-                    </span>
+                  </tr>
+                );
+              })}
+              {combos.length===0 && (
+                <tr>
+                  <td colSpan={playedRegData.length+playedICData.length+nUpcomingReg+nUpcomingIC+2} style={{ padding:28, textAlign:"center", color:"var(--no-data-color)" }}>
+                    No combinations meet the current filters.
                   </td>
                 </tr>
-              );
-            })}
-            {combos.length===0 && (
-              <tr>
-                <td colSpan={playedRegData.length+playedICData.length+nUpcomingReg+nUpcomingIC+2} style={{ padding:28, textAlign:"center", color:"var(--no-data-color)" }}>
-                  No combinations meet the current filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {totalCount > MAX_DISPLAY && (
           <div style={{ marginTop:8, fontSize:13.5, color:"var(--text-muted)", textAlign:"center" }}>
